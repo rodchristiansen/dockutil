@@ -8,3 +8,5 @@ artifacts
 
 .swiftpm
 .vscode
+
+/.worktrees/

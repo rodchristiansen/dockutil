@@ -36,6 +36,13 @@ class Dock {
         return ProcessInfo.processInfo.userName.lowercased() == consoleUser()?.lowercased()
     }
     
+    /// The dock being edited is the running user's own, wherever that user's
+    /// session is. A user who stays logged in behind Fast User Switching is not
+    /// the console user, but can still write their own preferences directly.
+    func isRunningUsersDock() -> Bool {
+        let own = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Preferences/com.apple.dock.plist").path
+        return self.path.lowercased() == own.lowercased()
+    }
     func isLoggedInUserDock() -> Bool {
         guard let user = consoleUser() else { return false }
         let loggedInUserPlistPath = URL(fileURLWithPath: NSHomeDirectoryForUser(user) ?? NSHomeDirectory()).appendingPathComponent("Library/Preferences/com.apple.dock.plist").path
@@ -51,8 +58,8 @@ class Dock {
     }
     
     func read() {
-        if isLoggedInUserDock() && runningAsConsoleUser() {
-            gv > 0 ? print("Reading dock as a logged in user"):nil
+        if (isLoggedInUserDock() && runningAsConsoleUser()) || isRunningUsersDock() {
+            gv > 0 ? print("Reading dock as its own user"):nil
             for section in sections {
                 if let value = CFPreferencesCopyAppValue(section.rawValue as CFString, dockDomain as CFString) as? [[String: AnyObject]] {
                     dockItems[section] = value.map({item in
@@ -92,8 +99,8 @@ class Dock {
     }
     
     func save(restart: Bool) {
-        if isLoggedInUserDock() && runningAsConsoleUser() {
-            gv > 0 ? print("Handling dock as a logged in user"):nil
+        if (isLoggedInUserDock() && runningAsConsoleUser()) || isRunningUsersDock() {
+            gv > 0 ? print("Handling dock as its own user"):nil
             
             for section in sections {
                 if let sectionItems = self.dockItems[section] {
